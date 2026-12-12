@@ -1,6 +1,2 @@
-playwright>=1.40.0
-faster-whisper>=1.0.0
-python-docx>=1.1.0
-obsws-python>=1.7.0
-openai>=1.0.0
-flask>=3.0.0
+# Optional, only for local speech recognition. The library itself uses Python's standard library.
+faster-whisper>=1.2,<2
