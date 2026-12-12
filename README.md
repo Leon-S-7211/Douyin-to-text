@@ -1,213 +1,64 @@
-# 🎬 Douyin-to-Text
+# 拾录 · 个人视频库与直播案例库
 
-抖音视频自动转文字稿工具。自动浏览博主视频 → 录屏 → 本地 AI 转录 → 输出 Word 文档。
+在本机用 SQLite 管理视频、转写和直播案例。录播只需导入一次，每次连麦都能单独记录问题、背景和建议，并回到对应时间的原文。界面只有两个库，数据保存在自己的电脑上。
 
-**完全免费，全部本地运行，不依赖任何付费 API。**
+## 开始使用
 
-## ✨ 功能
+需要 Python 3.10 或更新版本，内置 SQLite 需支持 JSON 函数。Windows 可双击 `start.cmd`。也可在项目目录运行
 
-- **直播优先** — 启动时自动检查直播博主是否在播，在播就先录直播
-- **自动浏览抖音** — Playwright 驱动本机 Chrome，打开博主主页、逐条播放视频
-- **视频去重** — 自动跳过已录过的视频，不会重复录制
-- **1 倍速保护** — 强制 1 倍速播放，保证转录准确率
-- **自动录屏** — OBS Studio 通过 WebSocket 自动控制录制
-- **本地转录** — faster-whisper 本地运行，中文准确率高，零费用
-- **Word 输出** — 转录结果自动整理为 `.docx` 文档
-- **AI 分析** — 可选接入 DeepSeek 大模型，按类别（金融/求职）自动分析转录内容
-- **Web 管理面板** — Flask 驱动的本地 Web UI，管理博主、预览文档、触发任务
-- **自动清理** — 转录完成后自动删除视频文件
-- **直播定时监控** — 守护进程按时间表自动检测开播并录制
-
-## 📁 目录结构
-
-```
-douyin-to-text/
-├── config.example.json        # 配置模板（复制为 config.json 后填入你的信息）
-├── requirements.txt
-├── setup.py                   # 环境检查
-├── run.py                     # 一键运行（直播优先）
-├── prompt_finance.txt         # 金融分析提示词
-├── prompt_career.txt          # 求职分析提示词
-├── src/
-│   ├── shared_browser.py      # 统一浏览器管理（固定用 Chrome）
-│   ├── browser.py             # 视频自动浏览（带去重）
-│   ├── live.py                # 直播定时录制
-│   ├── recorder.py            # OBS 控制
-│   ├── transcriber.py         # 音频转录
-│   ├── analyzer.py            # DeepSeek 大模型分析
-│   ├── exporter.py            # Word 导出
-│   ├── cleaner.py             # 视频清理
-│   ├── history.py             # 录制历史（去重）
-│   └── config.py              # 配置加载
-├── web/
-│   ├── app.py                 # Web 管理面板
-│   └── templates/
-│       └── index.html
-└── scripts/
-    ├── install_obs_websocket.md
-    ├── setup_autostart.md
-    └── start_live_monitor.bat
-```
-
-## 🚀 快速开始
-
-### 1. 环境要求
-
-- Python 3.10+
-- [Google Chrome](https://google.com/chrome)（必须安装，程序固定用 Chrome）
-- [FFmpeg](https://ffmpeg.org/download.html)（添加到 PATH）
-- [OBS Studio](https://obsproject.com/)
-- Windows 10/11
-
-### 2. 安装
-
-```bash
-git clone https://github.com/你的用户名/douyin-to-text.git
-cd douyin-to-text
-
-pip install -r requirements.txt
-
-# 检查环境
-python setup.py
-```
-
-> **注意**: 不需要运行 `playwright install`。程序使用你本机的 Chrome，不需要 Playwright 下载额外浏览器。
-
-### 3. 配置
-
-```bash
-cp config.example.json config.json
-```
-
-编辑 `config.json`，填入你的博主信息。主要配置项：
-
-| 字段 | 说明 |
-|------|------|
-| `creators` | 要录制的视频博主列表 |
-| `live_creators` | 要监控的直播博主列表 |
-| `paths` | 视频、转录、Word 文件存储路径 |
-| `whisper.model_size` | Whisper 模型大小（见下方模型选择） |
-| `whisper.device` | `cpu` 或 `cuda`（NVIDIA 显卡） |
-| `obs.password` | OBS WebSocket 密码 |
-| `deepseek.api_key` | DeepSeek API Key（可选，用于 AI 分析） |
-
-### 4. 配置 OBS
-
-详见 [OBS WebSocket 配置指南](scripts/install_obs_websocket.md)。
-
-### 5. 运行
-
-```bash
-# 全流程: 直播检查 → 视频录制 → 询问是否转录
+```sh
 python run.py
-
-# 只录不转录
-python run.py --no-transcribe
-
-# 只转录已有视频
-python run.py --transcribe-only
-
-# 跳过直播检查
-python run.py --skip-live
-
-# 自动确认所有提示
-python run.py --yes
 ```
 
-### 6. 首次登录
+默认在本机浏览器打开 `http://127.0.0.1:8766/`。如果默认端口被占用，程序另选可用端口。关闭终端或按 Ctrl+C 停止。管理文字、搜索、导入文档、选段和查看本机媒体不需要第三方 Python 包。服务仅监听本机，适合在可信的单用户电脑上使用。
 
-第一次运行会打开 Chrome 浏览器到抖音，需要你手动扫码登录一次。登录状态保存到 `auth.json`，之后无需重复登录。
+## 两种常用操作
 
-## 🌐 Web 管理面板
+**收藏一条视频**
 
-启动本地 Web 管理界面：
+1. 在「个人视频库」点击「导入资料」，选择普通视频或直播回放。
+2. 可直接粘贴转写稿，或选择一份 TXT、Markdown、SRT、VTT、DOCX。还可以同时拖入对应的音频或视频。已有笔记或原始链接也能单独收藏。
+3. 填好标题、作者、录制日期、笔记和标签。按 `/` 搜索，配合标签与作者筛选。点击条目可校对转写稿。时间标记可定位已导入且浏览器能播放的媒体。
 
-```bash
-python -m web.app
+**把一场直播整理成多个案例**
+
+1. 打开直播原档，在「转写稿」下点选首尾两段。只需一段时点击同一段两次。也可以用「识别分段」寻找“连麦 1”“案例二”“下一位”等明确换人标记。
+2. 检查标题、问题、背景、建议和时间后保存。自动分段采用本地文本规则，可能漏掉口语化的过渡，候选不会自动入库。没有时间戳时可以摘录文字或手动填写时间。
+3. 在「直播案例库」按场次、标签或关键词查找。点关联直播可回看原话，点「从原稿选段」可以为已有案例补时间。核实后用「标记已核对」移除待核对标签。
+4. 仍有案例关联的直播受保护。删除记录不会删除媒体文件。
+
+## 可选的本地语音转录
+
+在启动项目的同一 Python 环境里执行 `python -m pip install -r requirements.txt`，重启应用，导入媒体，然后在详情点「本地转录」。须在转录完成前保持本机服务运行。已存在转写稿时不会自动覆盖。
+
+默认使用 faster-whisper 的 small 模型、CPU、int8 和中文。首次调用可能从 Hugging Face 下载模型。音视频留在本机，可设置 `WHISPER_LOCAL_ONLY=1` 限制只读本地模型。模型可通过 `WHISPER_MODEL` 指定名称或已有的 CTranslate2 模型目录，另支持 `WHISPER_DEVICE`、`WHISPER_COMPUTE_TYPE`、`WHISPER_LANGUAGE`（如 zh 或 auto）。Windows 可用 `SHILU_PYTHON` 指定安装了依赖的解释器。
+
+单份文档上限 16 MiB，正文限 400 万字符，单份媒体上限 8 GiB。媒体按内容散列存入本地 media 目录，导入前请预留磁盘空间。长录音转录需要更多内存。在线链接只保存出处，应用不登录平台、不监控账号、不自动录屏，也不向第三方发送转写稿。
+
+## 旧版资料
+
+本版用数据库代替旧的录屏和报告工作流。旧版源代码可在 Git 历史的 `65bd74c` 查看。旧版存档不需要重录，可先预览后批量导入。
+
+```sh
+python -m library.legacy "旧项目或转录稿目录"
+python -m library.legacy "旧项目或转录稿目录" --apply
+python -m library.legacy "仅存放直播转录稿的目录" --kind live --apply
 ```
 
-打开浏览器访问 `http://localhost:5000`，可以：
+命令仅导入文字，优先同名 TXT，必要时使用 Word 正文。按转写稿内容跳过重复项。默认类型是普通视频，混合目录可在导入后逐条编辑类型。旧版按博主合并的录制仍作为一份资料保留。旧版分析报告不作为转写稿导入。迁移前先保留原文件。
 
-- 查看/管理博主列表
-- 在线预览 Word 和分析报告
-- 下载文件
-- 手动触发录制/转录/分析任务
+## 存储和备份
 
-## 🔴 直播自动录制
+默认数据库为 `data/library.sqlite3`，同级 `media/` 存放音视频副本。应用与旧版迁移均支持 `--data 目录` 或 `DY_LIBRARY_HOME`。可用 `python run.py --no-browser --port 8766` 手动启动服务。
 
-### 配置
+- 「备份数据库」下载包含资料、片段、案例、标签和笔记的一致性快照。媒体文件必须另行备份。也可关闭程序后整体复制 data 目录。
+- 恢复时请先关闭服务，另建一个目录，把快照命名为 `library.sqlite3` 并放入对应的 `media/`，使用 `python run.py --data 新目录` 打开并检查。不要把旧的 WAL 文件混入新目录。
+- 数据库没有加密或账号隔离。请妥善保管含个人信息的连麦原文、备份和本机媒体，分享前先脱敏。不要把私人文件加入 Git。
 
-在 `config.json` 的 `live_creators` 中添加：
+## 开发检查
 
-```json
-"live_creators": [
-    {
-        "name": "主播名称",
-        "url": "https://live.douyin.com/直播间ID",
-        "schedule": {
-            "weekdays": [1, 2, 3, 4, 5],
-            "time": "11:30"
-        },
-        "category": "career"
-    }
-]
+```sh
+python -B -m unittest discover -s tests -v
 ```
 
-### 运行
-
-```bash
-# 守护进程（推荐配合开机自启）
-python -m src.live
-
-# 检查一次
-python -m src.live --once
-
-# 立即录制指定主播
-python -m src.live --now "主播名称"
-```
-
-### 开机自启
-
-详见 [开机自启配置](scripts/setup_autostart.md)。
-
-## 🤖 AI 分析（可选）
-
-配置 DeepSeek API Key 后，转录完成会自动提示是否分析。也可以单独运行：
-
-```bash
-python -m src.analyzer
-```
-
-通过 `config.json` 中每个博主的 `category` 字段选择分析模板：
-
-| Category | 提示词文件 | 用途 |
-|----------|-----------|------|
-| `finance` | `prompt_finance.txt` | 金融行业分析、股价波动、投资判断 |
-| `career` | `prompt_career.txt` | 求职案例提取、岗位推荐 |
-
-你可以修改提示词文件来自定义分析逻辑。
-
-## 🔧 浏览器设置
-
-程序固定使用本机 Chrome 浏览器。如果想换成 Edge：
-
-编辑 `src/shared_browser.py`，改一行：
-
-```python
-BROWSER_CHANNEL = "msedge"   # 改这里
-```
-
-## ⚙️ Whisper 模型选择
-
-| 模型 | 磁盘 | 内存 | 中文效果 | CPU 速度（3分钟音频） |
-|------|------|------|---------|---------------------|
-| `tiny` | 75 MB | ~1 GB | 勉强 | ~30 秒 |
-| `small` | 500 MB | ~2 GB | 不错 | ~2 分钟 |
-| `medium` | 1.5 GB | ~4 GB | 推荐 | ~5 分钟 |
-| `large-v3` | 3 GB | ~6 GB | 最佳 | ~10 分钟 |
-
-有 NVIDIA 显卡：`config.json` 中 `device` 改为 `"cuda"`，提速 5-10 倍。
-
-## 📝 License
-
-MIT
+测试使用临时库和模拟语音模型，无需联网。数据库由 sources、segments、cases 三张主要表组成，以来源 ID 关联。每次修改携带版本号，以免不同窗口互相覆盖。许可见 [MIT License](LICENSE)。

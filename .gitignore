@@ -1,37 +1,37 @@
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.egg-info/
-dist/
-build/
-*.egg
-.eggs/
-venv/
-.venv/
-env/
-
-# 敏感数据 / Sensitive data
-auth.json
-config.json
-
-# 个人数据 / Personal data
-recorded_videos.json
-transcripts/
-recordings/
-word/
-
-# 临时文件 / Temp files
-*.wav
-*.mp3
+# Never commit personal databases, recordings, credentials or derived documents.
+data/
+*.sqlite*
+*.db
+*.db-shm
+*.db-wal
+*.bak
+*.part
+*.zip
 *.mp4
-
-# IDE
-.vscode/
+*.webm
+*.mp3
+*.m4a
+*.wav
+*.mkv
+*.docx
+*.srt
+*.vtt
+*.txt
+!requirements.txt
+config.json
+auth.json
+recorded_videos.json
+recordings/
+transcripts/
+word/
+文献/
+analysis/
+.env*
+.venv/
+venv/
+__pycache__/
+*.py[cod]
 .idea/
-*.swp
-*.swo
-
-# OS
+.vscode/
 .DS_Store
 Thumbs.db
